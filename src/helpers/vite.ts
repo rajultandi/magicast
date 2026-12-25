@@ -103,7 +103,8 @@ export function updateVitePluginConfig(
   }
 
   if (typeof handler === "function") {
-    item.$args = handler(item.$args);
+    // A handler that edits the arguments in place may return nothing
+    item.$args = handler(item.$args) ?? item.$args;
   }
   else if (item.$args[0]) {
     deepMergeObject(item.$args[0], handler);

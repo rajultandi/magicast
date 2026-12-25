@@ -1,7 +1,7 @@
 import type { ASTNode } from "../types";
 import type { ProxifiedFunctionCall, ProxifiedModule } from "./types";
 import { MagicastError } from "../error";
-import { createProxy } from "./_utils";
+import { createProxy, literalToAst } from "./_utils";
 import { proxifyArrayElements } from "./array";
 
 export function proxifyFunctionCall<T extends []>(
@@ -34,7 +34,18 @@ export function proxifyFunctionCall<T extends []>(
     {
       $type: "function-call",
       $callee: stringifyExpression(node.callee as any),
-      $args: argumentsProxy,
+      get $args() {
+        return argumentsProxy;
+      },
+      set $args(value: any[]) {
+        if (value !== argumentsProxy) {
+          node.arguments.splice(
+            0,
+            node.arguments.length,
+            ...value.map(arg => literalToAst(arg) as any),
+          );
+        }
+      },
     },
     {},
   ) as ProxifiedFunctionCall<T>;

@@ -253,4 +253,40 @@ export default defineConfig({
       export default myConfig;"
     `);
   });
+
+  it("updates plugin config with a function", async () => {
+    const code = `
+      import Inspect from 'vite-plugin-inspect'
+
+      export default {
+        plugins: [Inspect({ build: true })]
+      }
+    `;
+
+    const replaced = parseModule(code);
+    expect(
+      updateVitePluginConfig(replaced, "vite-plugin-inspect", args => [
+        { ...args[0], dev: false },
+      ]),
+    ).toBe(true);
+    expect(await generate(replaced)).toMatchInlineSnapshot(`
+      "import Inspect from "vite-plugin-inspect";
+
+      export default {
+        plugins: [
+          Inspect({
+            build: true,
+            dev: false,
+          }),
+        ],
+      };"
+    `);
+
+    const inPlace = parseModule(code);
+    updateVitePluginConfig(inPlace, "vite-plugin-inspect", (args) => {
+      args[0].dev = false;
+      return args;
+    });
+    expect(await generate(inPlace)).toBe(await generate(replaced));
+  });
 });

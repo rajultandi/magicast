@@ -110,4 +110,40 @@ describe("function-calls", () => {
     expect(mod.exports.default.$args[0].$body.$type).toBe("object");
     expect(mod.exports.default.$args[0].$body.mode).toBe("test");
   });
+
+  it("assigns arguments", async () => {
+    const mod = parseModule(`
+      export const call = foo("a", \`b\`, { c: 1 })
+      export const instance = new Foo("a", { b: 1 })
+    `);
+    const { call, instance } = mod.exports;
+
+    call.$args = [
+      call.$args[2],
+      [1, 2],
+      null,
+    ];
+    instance.$args = [];
+
+    expect(call.$args).toHaveLength(3);
+    expect(call.$args[0].c).toBe(1);
+    expect(instance.$args).toHaveLength(0);
+    expect(await generate(mod)).toMatchInlineSnapshot(`
+      "export const call = foo({ c: 1 }, [1, 2], null);
+      export const instance = new Foo();"
+    `);
+  });
+
+  it("assigns the same arguments", async () => {
+    const mod = parseModule(`export default foo("a", \`b\`)`);
+    const call = mod.exports.default;
+    const args = call.$args;
+
+    // eslint-disable-next-line no-self-assign
+    call.$args = call.$args;
+    call.$args.push("c");
+
+    expect(call.$args).toBe(args);
+    expect(await generate(mod)).toMatchInlineSnapshot(`"export default foo("a", \`b\`, "c");"`);
+  });
 });

@@ -1,7 +1,7 @@
 import type { ASTNode } from "../types";
 import type { ProxifiedModule, ProxifiedNewExpression } from "./types";
 import { MagicastError } from "../error";
-import { createProxy } from "./_utils";
+import { createProxy, literalToAst } from "./_utils";
 import { proxifyArrayElements } from "./array";
 
 export function proxifyNewExpression<T extends []>(
@@ -31,7 +31,18 @@ export function proxifyNewExpression<T extends []>(
     {
       $type: "new-expression",
       $callee: stringifyExpression(node.callee as any),
-      $args: argumentsProxy,
+      get $args() {
+        return argumentsProxy;
+      },
+      set $args(value: any[]) {
+        if (value !== argumentsProxy) {
+          node.arguments.splice(
+            0,
+            node.arguments.length,
+            ...value.map(arg => literalToAst(arg) as any),
+          );
+        }
+      },
     },
     {},
   ) as ProxifiedNewExpression<T>;
